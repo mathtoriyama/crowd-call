@@ -1,0 +1,88 @@
+#phones{background:linear-gradient(180deg,#ffed77,#ffd237);color:#271149;border:0;box-shadow:0 3px 0 #b97622;font-weight:800}
+#tvcode{margin-left:auto;margin-right:1rem;color:var(--gold);font-weight:700;letter-spacing:.025em}
+#phoneStatus{display:flex;justify-content:space-between;align-items:center;gap:14px;width:min(92%,820px);padding:.46rem .68rem .46rem .8rem;background:#221049db;border:1px solid #aa7cf6;border-radius:16px;box-shadow:0 3px #230949ad;margin:0 0 clamp(12px,1.75svh,22px);min-height:48px}
+#phoneStatus button{font-size:.94rem;font-weight:700;flex-shrink:0}
+#buzzText{font-weight:700;text-align:center;overflow-wrap:anywhere;line-height:1.25}
+#phoneStatus.buzzed{border-color:var(--gold)}
+#phoneStatus.buzzed #buzzText{color:var(--gold)}
+#showInvite{letter-spacing:.045em;color:var(--gold)}
+#buzzControl{border-radius:9px;padding:.38em .8em;background:#583391}
+#buzzControl:disabled{opacity:.5}
+.audience #phoneStatus{margin:1.6rem auto 0;width:fit-content;max-width:96%;padding:.6rem 1.7rem;font-size:clamp(1rem,2vw,1.45rem)}
+.connected:not(.audience) .stats{margin:calc(12px + 1.1svh) 0 1.5svh}
+.connected:not(.audience) main{padding-block:clamp(14px,2svh,22px) clamp(18px,2.7svh,32px)}
+.connected:not(.audience) .question{margin-bottom:clamp(14px,2.5svh,26px)}
+.connected:not(.audience) .machine{height:clamp(245px,calc(var(--boardheight) - 2.4svh),470px)}
+.connected.audience .stats{margin-top:2.5svh}
+.invites{width:min(600px,95vw)}
+.invitation{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:1.5rem}
+.inviteText{display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;min-width:0}
+.inviteText p{font-size:1rem}
+.inviteText a{display:block;overflow-wrap:anywhere;font-weight:600}
+.inviteText>strong{font-size:1.24rem}
+.qrbox{background:white;border-radius:16px;overflow:hidden;padding:4px}
+.qrbox svg{width:100%;height:auto}
+.joinCode{text-align:center;font-weight:800;font-size:clamp(1.35rem,5.6vw,2.05rem);letter-spacing:.095em;color:var(--gold);margin-top:.35rem}
+.rosterTitle{margin-bottom:.72rem}
+#endRoom{color:#ffadc2;font-size:.94rem}
+#roster{max-height:20svh;overflow:auto;margin-bottom:1rem}
+#roster p{padding:.7rem .9rem;background:#1d0e42;border-radius:12px}
+.person{display:flex;align-items:center;gap:.75rem;margin-bottom:.38rem;background:#ffffff0b;padding:.46rem .5rem;border-radius:12px}
+.person span{overflow-wrap:anywhere}
+.person .badge{font-size:.875rem;border-radius:8px;font-weight:700;padding:.25em .54em}
+.badge.team0{background:#b02444}
+.badge.team1{background:#1c57c4}
+.person button{margin-left:auto;flex:none;width:2rem;height:2rem}
+.person .icon{width:1.13rem;height:1.13rem}
+.tvqr{text-align:center;width:min(90vw,64svh,650px);max-height:92svh}
+.tvqr .qrbox{width:min(95%,46svh);margin:auto}
+.tvqr strong,.tvqr p{overflow-wrap:anywhere;font-size:clamp(1rem,2.4svh,1.6rem)}
+.tvqr .joinCode{font-size:clamp(1.95rem,5.2svh,4rem)}
+@media(max-width:1030px){
+ .topbar nav{gap:.52rem}
+ .navbutton{padding:0 .7em}
+ .topbar .bar{margin-inline:.15rem}
+ #bank span,#screen span{display:none}
+ #bank,#screen{width:2.7rem}
+}
+@media(max-width:820px){
+ #phoneStatus{gap:.58rem;width:min(94%,680px);font-size:.95rem}
+ #phones span{display:inline}
+ #phones{width:auto}
+ .connected:not(.audience) .stats{margin:14px 0 9px}
+ .connected:not(.audience) .question{margin-bottom:15px}
+}
+@media(max-width:670px){
+ #phones span{display:none}
+ #phones,#screen,#bank{width:2.38rem}
+ .topbar nav{gap:.34rem}
+ #tvcode{padding:0 .62rem;font-size:.9rem;margin-right:.4rem}
+ #phoneStatus{margin-bottom:.72rem;padding:.4rem .65rem;gap:.36rem;flex-wrap:wrap}
+ #phoneStatus button{font-size:.875rem}
+ #phoneStatus.buzzed #buzzText{order:-1;width:100%;padding:.28rem 0}
+ #showInvite{gap:.25rem}
+ #buzzControl{padding:.42rem .61rem}
+ .invitation{gap:.8rem}
+ .inviteText{gap:.55rem}
+ .inviteText>strong{font-size:1rem}
+ .inviteText p{font-size:.94rem}
+ .inviteText .action,.inviteText button.textbutton{font-size:.91rem}
+ .tvqr{width:93vw}
+}
+@media(max-width:430px){
+ .wordmark{font-size:1.37rem}
+ #bank,#screen,#phones,.topbar .iconbutton{width:2.07rem;height:2.18rem}
+ .topbar nav{gap:.24rem}
+ #phones{box-shadow:0 2px 0 #b97622}
+ .connected:not(.audience) .machine{height:clamp(222px,30svh,275px)}
+ .invitation{grid-template-columns:42% 1fr}
+ .joinCode{font-size:1.17rem}
+ .inviteText .action.gold{padding:0 .73rem}
+}
+@media(max-width:353px){
+ .wordmark{font-size:1.18rem}
+ .topbar nav{gap:.13rem}
+ #bank,#screen,#phones,.topbar .iconbutton{width:1.93rem}
+ #phoneStatus{padding:.45rem}
+ .inviteText .action.gold{padding:0 .45rem}
+}

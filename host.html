@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#20104c">
+  <meta name="description" content="Host Crowd Call! Two teams race to guess the crowd’s favorite answers. Flip the tiles, keep score and put the board on a second screen.">
+  <title>Crowd Call! • Host</title>
+  <link rel="icon" href="bolt.svg">
+  <link rel="preload" href="fonts/bangers-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/outfit-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="phones.css">
+  <script>if (new URLSearchParams(location.search).has('screen'))document.documentElement.classList.add('audience')</script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><div class="rays"></div><div class="dots"></div><div id="accents"></div></div>
+  <header>
+    <div class="topbar">
+      <div class="wordmark" aria-label="Crowd Call!" role="img">
+        <svg class="mic" viewBox="0 0 80 78" fill="none" aria-hidden="true">
+          <g stroke-linejoin="round" stroke-linecap="round" stroke="#150931" stroke-width="5">
+            <g transform="rotate(-32 38 38)">
+              <path d="M24 31h24l-4 40-15 1z" fill="#9163ef"/>
+              <path d="M29 39l4 29h3V41" fill="#e7caff" stroke="none"/>
+              <path d="M41 48v8" stroke-width="4"/>
+              <circle cx="36" cy="24" r="20" fill="#c7afff"/>
+              <path d="M18 28c0-12 30-22 34-10-5-15-31-18-34 10" fill="white" stroke="none"/>
+              <path d="M15 28q21-5 42 0l-1 6q-18-5-40 .5z" fill="#ffcf33" stroke-width="3.5"/>
+              <path d="M26 17l1 2m5-5v3m6-4v3m6-1-.5 2" stroke-width="3"/>
+            </g>
+            <path d="M46 20l6-12M54 28l13-6M57 38l11 1" stroke="#ffda4b" stroke-width="5"/>
+          </g>
+        </svg>
+        <span>Crowd <em>Call!</em></span>
+      </div>
+      <nav aria-label="Game options" class="host">
+        <button id="phones" class="navbutton" title="Invite players" aria-label="Invite players"></button>
+        <button id="bank" class="navbutton" aria-label="Question bank" title="Question bank"><i data-icon="deck"></i><span>Question bank</span></button>
+        <button id="screen" class="navbutton" title="Open the player screen in a new window" aria-label="Player screen"><i data-icon="monitor"></i><span>Player screen</span></button>
+        <div class="bar"></div>
+        <button id="sound" class="iconbutton"></button>
+        <button id="settings" class="iconbutton" title="Game settings" aria-label="Game settings"><i data-icon="settings"></i></button>
+      </nav>
+      <button id="tvcode" class="player navbutton" hidden></button>
+      <button class="player iconbutton" id="fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen"><i data-icon="expand"></i></button>
+    </div>
+  </header>
+  <main>
+    <section class="question">
+      <div class="banner"><b id="round"></b></div>
+      <h1 id="prompt"></h1>
+    </section>
+
+    <section class="stage" aria-label="Scores and answers">
+      <div class="team fox" id="team0"></div>
+      <div class="machine" id="machine">
+        <div class="lamps" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+        <div id="tiles" aria-label="Answer board"></div>
+      </div>
+      <div class="team shark" id="team1"></div>
+    </section>
+
+    <section class="stats" aria-label="Round status">
+      <div class="stat points"><span>Round points</span><strong id="pot"></strong></div>
+      <div class="bar"></div>
+      <div id="roundClock" hidden>
+        <div id="timerSetup" class="host">
+          <button id="startTimer" title="Start timer (T)" aria-label="Start timer"><i data-icon="timer"></i><span>Start timer</span></button>
+          <button id="duration" aria-haspopup="dialog"><span id="durationLabel"></span><i data-icon="pen"></i></button>
+        </div>
+        <div id="timerLive" hidden>
+          <div id="timerFace" role="timer" aria-label="Time remaining">
+            <i data-icon="timer"></i><strong id="timerValue"></strong><span id="timerPaused" hidden>Paused</span>
+          </div>
+          <button class="host" id="toggleTimer"></button>
+          <button class="host" id="clearTimer" title="Clear timer" aria-label="Clear timer"><i data-icon="x"></i></button>
+        </div>
+      </div>
+      <div class="bar" id="timerBar" hidden></div>
+      <div class="stat"><span id="strike-label">Strikes</span><div id="strikes"></div></div>
+    </section>
+
+    <section id="phoneStatus" aria-label="Live buzzer" hidden>
+      <button id="showInvite" class="host"></button>
+      <strong id="buzzText" role="status"></strong>
+      <button class="host" id="buzzControl"></button>
+    </section>
+    <nav class="controls host" aria-label="Host controls">
+      <button id="key" class="action" title="Preview the answers on the host board (K)"></button>
+      <button id="all" class="action" title="Show the rest without scoring (R)"></button>
+      <div class="bar"></div>
+      <button id="strike" class="action red" title="Add a strike (X)"><i data-icon="x"></i>Strike</button>
+      <button id="undo" class="action" title="Undo the last action (Z)"><i data-icon="undo"></i>Undo</button>
+      <div class="bar"></div>
+      <button id="next" class="action gold" title="Next round (N)">Next round<i data-icon="skip"></i></button>
+    </nav>
+  </main>
+  <div id="effect" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div class="sr" id="announce" aria-live="polite"></div>
+  <div class="sr" id="timerMessage" role="status"></div>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+  <script src="config.js"></script>
+  <script src="rounds.js"></script>
+  <script src="import.js"></script>
+  <script src="ui.js"></script>
+  <script src="game.js"></script>
+  <script src="qr.js"></script>
+  <script src="phones.js"></script>
+</body>
+</html>
