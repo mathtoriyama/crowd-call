@@ -7,7 +7,25 @@
   const codeBlock=code=>'<div class="qrbox">'+roomQR(link(code))+'</div><div class="joinCode">'+escapeText(code)+'</div>';
   const lobbyName=escapeText(lobby.replace(/^https?:\/\//,''));
   let room=null,roster=[],buzz=null,offline=false,sending=false,dirty=false,lastBoard='',timer,lastSent='',casting=false;
-  let lastClock='',clockOffset=0,bestDelay=Infinity;
+  let lastClock='',lastTurn='',clockOffset=0,bestDelay=Infinity;
+  const label=p=>(p.seat?'#'+p.seat+' ':'')+p.name;
+  function statusText(info){
+    if(info.offline)return 'Reconnecting…';
+    if(info.waiting)return 'Round complete';
+    if(info.paused)return 'Play paused';
+    const {turn,buzz}=info;
+    if(buzz&&info.guess&&!player)return label(buzz)+' · “'+info.guess+'”';
+    if(!turn)return 'Waiting for lineup…';
+    if(turn.phase==='faceoff'){
+      if(buzz)return label(buzz)+' buzzed in!';
+      if(turn.players.length<2)return 'Waiting for a player on each team';
+      return 'Face-off · '+turn.players.map(label).join(' vs ');
+    }
+    const active=turn.players[0];
+    if(!active)return 'Waiting for a teammate';
+    const lead=turn.phase==='steal'?'Steal':'Up now';
+    return lead+' · '+label(active)+(turn.next?'   /   Next · '+label(turn.next):'');
+  }
   function display(info){
     document.documentElement.classList.toggle('connected',!!info);
     $('phoneStatus').hidden=!info;
@@ -20,8 +38,7 @@
     if(!info){if(modal.open&&modal.classList.contains('tvqr'))modal.close();return}
     const {code,paused,waiting}=info;
     const hit=info.buzz;
-    let text=info.offline?'Reconnecting…':waiting?'Round complete':paused?'Buzzer paused':hit?hit.name+' · '+game.teams[hit.team].name+' buzzed in!':'Buzzer ready';
-    if(hit&&info.guess&&!player)text=hit.name+' · '+game.teams[hit.team].name+' — “'+info.guess+'”';
+    const text=statusText(info);
     if($('buzzText').textContent!==text)$('buzzText').textContent=text;
     $('phoneStatus').classList.toggle('buzzed',!!hit);
     if(player){
@@ -31,7 +48,19 @@
       if(!info.casting&&modal.open&&modal.dataset.cast==='yes')modal.close();
     }else{
       $('showInvite').innerHTML=qrIcon+' '+escapeText(code);
-      $('buzzControl').textContent=hit?'Clear buzzer':paused?'Resume':'Pause';
+      const face=info.turn?.phase==='faceoff';
+      const available=!offline&&!waiting&&!paused;
+      for(const [i,id] of ['giveRed','giveBlue'].entries()){
+        const button=$(id);
+        button.hidden=!face||waiting||!roster.length;
+        button.disabled=!available||!roster.some(p=>p.team===i);
+        button.textContent='Play · '+game.teams[i].name;
+      }
+      $('skipTurn').hidden=face||waiting;
+      $('skipTurn').disabled=!available||!info.turn.players.length;
+      $('turnOptions').hidden=face||waiting;
+      $('turnOptions').disabled=!available;
+      $('buzzControl').textContent=hit?(face?'Clear buzzer':'Clear guess'):paused?'Resume':'Pause';
       $('buzzControl').disabled=waiting||offline;
       if(modal.open&&modal.classList.contains('invites'))drawRoster();
     }
@@ -48,11 +77,47 @@
     try{const data=JSON.parse(localStorage.getItem(displayKey));if(data&&Date.now()-data.time<180000)read(data)}catch{}
     return;
   }
+  const state=()=>room&&game.lineup?.code===room.code?game.lineup:null;
+  const turn=()=>Lineup.turn(roster,game.number,state());
+  const order=(next)=>next?{...next,code:room.code,step:(state()?.step||0)+1}:null;
+  // Commit the next seat together with the score. Undo restores them together.
+  window.nextInLine=steal=>{
+    const active=state();
+    if(!active||active.phase==='steal')return {};
+    return {lineup:order(Lineup.advance(roster,game.number,active,steal))};
+  };
+  function playTeam(team){
+    if(!room||roundComplete()||!roster.some(p=>p.team===team))return;
+    commit({lineup:order(Lineup.play(roster,game.number,team))});
+  }
+  function changeTurn(){
+    if(!room||!state()||roundComplete())return;
+    const active=state();
+    commit({lineup:order(Lineup.advance(roster,game.number,active))});
+  }
+  function options(){
+    if(!room||!state())return;
+    dialog('Lineup','<p>Choose who answers now. Scores and strikes stay the same.</p><div id="turnList"></div>'+
+      '<div class="row actions"><button class="action" id="faceAgain">Return to face-off</button></div>','lineupOptions');
+    const current=turn().players[0];
+    roster.forEach(person=>{
+      const row=el('button','person');
+      row.append(el('span','badge team'+person.team,game.teams[person.team].name),el('span','',label(person)));
+      if(person.id===current?.id)row.append(el('b','','Now'));
+      row.onclick=()=>{
+        modal.close();
+        if(!room||!state()||!roster.some(p=>p.id===person.id))return;
+        commit({lineup:order({...state(),team:person.team,seat:person.seat})});
+      };
+      $('turnList').append(row);
+    });
+    $('faceAgain').onclick=()=>{modal.close();commit({lineup:null})};
+  }
   // Only the display state crosses to the public service. No answer key,
   // history, future questions, or imported decks are included.
   function board(){
     const r=current();
-    return {number:game.number,teams:game.teams.map(t=>({name:t.name,score:t.score})),points:points(),
+    return {number:game.number,turn:turn(),teams:game.teams.map(t=>({name:t.name,score:t.score})),points:points(),
       tiles:r.a.map(([label,value],i)=>{
         const earned=game.earned.includes(i);
         return earned||game.review||game.leftovers?.includes(i)?[label,value,earned]:null;
@@ -62,6 +127,9 @@
   // Detect a new question even when its blank tile count matches the old one.
   // Only the host compares the question ID. It never goes into the public board.
   const localBoardKey=(state=board())=>JSON.stringify([game.id,state]);
+  // Updating the on-deck player, team name, timer or face-off points must
+  // not erase a pending answer. Only a new turn releases the previous one.
+  const turnKey=()=>JSON.stringify([game.id,game.number,game.lineup,turn().players.map(p=>p.id),roundComplete(),!!room?.paused]);
   // Timer changes reuse the current turn, preserving the winner and any typed guess.
   const clockKey=()=>JSON.stringify(roundTimer);
   function publicBoard(state=board()){
@@ -70,14 +138,14 @@
   }
   function remember(){
     try{
-      if(room)sessionStorage.setItem(phoneKey,JSON.stringify(room));else sessionStorage.removeItem(phoneKey);
+      if(room)sessionStorage.setItem(phoneKey,JSON.stringify({...room,seats:roster}));else sessionStorage.removeItem(phoneKey);
     }catch{}
   }
   let lastRefresh=0;
   function refresh(){
-    const info=room?{code:room.code,count:roster.length,offline,paused:room.paused,casting,
+    const info=room?{code:room.code,count:roster.length,offline,paused:room.paused,casting,turn:turn(),
       waiting:game.award!==-1||game.review||game.earned.length===current().a.length,
-      buzz:buzz?{name:buzz.name,team:buzz.team}:null}:null;
+      buzz:buzz?{name:buzz.name,team:buzz.team,seat:buzz.seat}:null}:null;
     display(info?{...info,guess:buzz?.guess}:null);
     const serialized=JSON.stringify(info);
     if(serialized!==lastSent||Date.now()-lastRefresh>30000){
@@ -108,19 +176,21 @@
   }
   function disconnect(message){
     clearTimeout(timer);room=null;roster=[];buzz=null;offline=false;dirty=false;casting=false;
-    if(modal.open&&modal.classList.contains('invites'))modal.close();
+    if(modal.open&&(modal.classList.contains('invites')||modal.classList.contains('lineupOptions')))modal.close();
     remember();refresh();notify(message,4000);
   }
   function release(toggle=false){
     if(!room)return;
     if(toggle)room.paused=!room.paused;
-    room.epoch=crypto.randomUUID();buzz=null;lastBoard=localBoardKey();lastClock=clockKey();
+    room.epoch=crypto.randomUUID();buzz=null;lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();
     dirty=true;remember();refresh();sync();
   }
   window.syncPhoneBoard=()=>{
     if(!room)return;
-    if(localBoardKey()!==lastBoard){release();return}
-    if(clockKey()!==lastClock){lastClock=clockKey();dirty=true;sync()}
+    if(turnKey()!==lastTurn){release();return}
+    if(clockKey()!==lastClock||localBoardKey()!==lastBoard){
+      lastClock=clockKey();lastBoard=localBoardKey();dirty=true;refresh();sync();
+    }
   };
   async function sync(){
     if(!room||sending)return;
@@ -132,9 +202,20 @@
       if(!room||room!==session)return;
       offline=false;
       if(epoch===room.epoch&&res.epoch===epoch){
+        const rosterChanged=JSON.stringify(roster)!==JSON.stringify(res.roster);
         roster=res.roster;
         if(res.buzz&&!buzz)playSound('new');
         buzz=res.buzz;
+        if(rosterChanged){
+          remember();
+          // Skip an offline player without allowing their reconnect to take
+          // the ongoing turn away from the next teammate.
+          const replacement=turn().players[0];
+          if(state()&&replacement&&replacement.seat!==state().seat){
+            game={...game,lineup:{...state(),seat:replacement.seat}};
+            save();
+          }else window.syncPhoneBoard();
+        }
       }else dirty=true;
       refresh();
     }catch(err){
@@ -154,7 +235,7 @@
     try{
       const data=await api('start',{token,epoch,board:publicBoard(snapshot)});
       room={token,epoch,code:data.code,paused:false};
-      lastBoard=key;lastClock=clock;
+      lastBoard=key;lastClock=clock;lastTurn=turnKey();
       remember();invite();refresh();window.syncPhoneBoard();sync();
     }catch(err){
       refresh();notify(err.status?err.message:'Couldn’t open a phone room. Check your connection and try again.',4500);
@@ -175,7 +256,7 @@
     dialog('Invite players',
       '<div class="invitation"><div>'+codeBlock(room.code)+'</div><div class="inviteText"><strong>Scan with a phone</strong><p>Or enter the room code at <a target="_blank" rel="noopener" href="'+link(room.code)+'">'+lobbyName+'</a></p><button id="copyInvite" class="gold action">Copy invite link</button><input readonly id="manualLink" aria-label="Invite link" hidden><button class="textbutton" id="castQR">'+icon('monitor')+'Show QR on TV</button></div></div>'+
       '<hr><div class="between rosterTitle"><b id="joined"></b><button class="textbutton" id="endRoom">Close room</button></div><div id="roster"></div>'+
-      '<p class="fine">First buzz gets the turn. Players can answer aloud or send a guess to you. Reveal a tile, add a strike or clear the buzzer to reopen it.</p>'+
+      '<p class="fine">Each team gets numbers in join order. Only the face-off pair can buzz. Select the team that will play, then reveal a correct answer or give a strike to call the next teammate. Players can answer aloud or send you a guess.</p>'+
       '<div class="row actions"><button class="action gold" id="playNow">Back to board</button></div>','invites');
     $('copyInvite').onclick=copyInvite;
     $('castQR').onclick=()=>{
@@ -199,14 +280,16 @@
   function drawRoster(){
     if(!$('roster'))return;
     $('joined').textContent=offline?'Reconnecting…':roster.length+' of 40 players';
-    const id=JSON.stringify(roster);
+    const active=turn().players.map(p=>p.id);
+    const id=JSON.stringify([roster,active,game.teams,roundComplete()]);
     if($('roster').dataset.state===id)return;
     $('roster').dataset.state=id;
     $('roster').replaceChildren();
     if(!roster.length)$('roster').append(el('p','fine','Waiting for players to join…'));
     roster.forEach(person=>{
       const row=el('div','person');
-      row.append(el('span','badge team'+person.team,game.teams[person.team].name),el('span','',person.name));
+      row.append(el('span','badge team'+person.team,game.teams[person.team].name),el('span','',label(person)));
+      if(!roundComplete()&&active.includes(person.id))row.append(el('b','now',state()?'Up now':'Face-off'));
       const btn=el('button','iconbutton');
       btn.title='Remove '+person.name;
       btn.setAttribute('aria-label',btn.title);
@@ -216,7 +299,7 @@
         try{
           await api('kick',{pick:person.id});
           roster=roster.filter(p=>p.id!==person.id);
-          if(buzz?.id===person.id)release();else refresh();
+          remember();window.syncPhoneBoard();refresh();
         }catch{btn.disabled=false;btn.textContent='Retry'}
       };
       row.append(btn);$('roster').append(row);
@@ -225,12 +308,17 @@
   modal.addEventListener('close',()=>{if(casting){casting=false;refresh()}});
   $('phones').onclick=start;
   $('showInvite').onclick=invite;
+  $('giveRed').onclick=()=>playTeam(0);
+  $('giveBlue').onclick=()=>playTeam(1);
+  $('skipTurn').onclick=changeTurn;
+  $('turnOptions').onclick=options;
   $('buzzControl').onclick=()=>release(!buzz);
   window.addEventListener('online',sync);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
   try{room=JSON.parse(sessionStorage.getItem(phoneKey))}catch{}
   if(room){
-    dirty=true;lastBoard=localBoardKey();lastClock=clockKey();sync();
+    roster=Array.isArray(room.seats)?room.seats:[];
+    dirty=true;lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();sync();
   }
   refresh();
 })();

@@ -1,73 +1,89 @@
-// Original game prompts. The last field maps each board to the source survey's
-// numbered entry, so the host can find the point breakdown in the linked article.
+// New Year’s Eve • Family Feud Maker. Transcribed from the host's uploaded PDF.
+// https://family-feud.com/new-years-eve-family-feud-questions
+// Keep each answer in print order, including tied values. The scores are estimates.
 const starterRounds = [
-  ["What would you grab at a breakfast buffet?", [
-    ["Eggs",25],["Bacon",24],["Sausage",19],["Hash browns / potatoes",12],
-    ["Fruit juice",7],["Coffee",6],["Melon",2],["Cereal",2]],56],
-  ["Your dog perks up when you say what word?", [
-    ["Sit",54],["Come here",11],["Walk",6],["Dinner / food",6],
-    ["The dog’s name",5],["Stay",4],["Fetch",3],["Treat",2]],173],
-  ["You’re halfway down the block. What did you leave at home?", [
-    ["House keys",50],["Cell phone",25],["Wallet",15],["Shades",10]],72],
-  ["What might you hear someone say is brewing?", [
-    ["A pot of coffee",37],["Beer",28],["A cup of tea",17],["Trouble",8],["Stormy weather",5],["A secret plan",3]],77],
-  ["You’re late to work again. What’s your excuse?", [
-    ["Missed my alarm",52],["Heavy traffic",25],["My car broke down",17],["Feeling sick",6]],130],
-  ["Which animal could you act out without making a sound?", [
-    ["A monkey or ape",32],["A dog",21],["A cat",16],["A bird",14],["An elephant",4],["A kangaroo",4],["A bunny",4]],165],
-  ["You’re moving seats mid-movie. What happened?", [
-    ["Bad viewing angle",41],["People talking",30],["Someone tall sat down",18],["Messy chair",6],["Couple making out",4]],31],
-  ["What might you pump full of air?", [
-    ["Party balloon",44],["Car tire",25],["Inflatable ball",10],["Someone’s ego",7],["Dinghy",5]],6],
-  ["You’re at a party. What’s your favorite part?", [
-    ["Dancing",45],["Catching up",21],["Having drinks",18],["Snacking",8],["Singing",6]],144],
-  ["What do you switch on to unwind after a long shift?", [
-    ["A show or film",55],["Some music",31],["A mobile app",11],["The hot water",3]],19],
-  ["What might a billionaire have gold-plated in the bathroom?", [
-    ["The toilet",44],["Basin or tap",34],["Tub or shower",16],["The paper roll",3],["Shaving razor",2]],42],
-  ["An athlete lands a huge contract. Which sport do they play?", [
-    ["American football",29],["Baseball",27],["Basketball",24],["Soccer",7],["Tennis",7],["Darts",2]],57],
-  ["You’ve got ten minutes before guests arrive. What gets cleaned?", [
-    ["The bathroom",59],["The kitchen",18],["Floors or rugs",11],["Living area",3],["I freshen up",3]],137],
-  ["What do you picture when someone mentions a vampire?", [
-    ["The Twilight saga",33],["Drinking blood",29],["Cloves of garlic",9],["Flying bats",7],
-    ["A cloak",7],["Count Dracula",5],["Pointy teeth",4],["Halloween night",4]],80],
-  ["What do kids see as a perfectly good place to bounce?", [
-    ["A bed",71],["A trampoline",20],["The sofa",5],["Raked leaves",3]],122],
-  ["What would you be nervous to ride?", [
-    ["A plane",44],["A motorbike",21],["A theme park coaster",16],["A boat",4],["A horse",4],["An elevator",3]],153],
-  ["What do you do when you’ve got time to kill?", [
-    ["Put on a show",40],["Play a video game",30],["Read",15],["Doze off",15]],75],
-  ["A cowboy is missing his horse. How does he get home?", [
-    ["On a mule or donkey",42],["On cattle",31],["On a motorbike",11],["In a car or pickup",8],["By rail",4],["Borrows a horse",2]],127],
-  ["What job would leave you soaking wet by the end of a shift?", [
-    ["Diving or swimming",50],["Pool lifeguard",27],["Fighting fires",9],["Fixing pipes",5]],69],
-  ["What makes you choose a bicycle for the morning commute?", [
-    ["Don’t own a car",46],["Staying fit",23],["Lower fuel costs",20],["Less pollution",7]],86],
-  ["Which chore would you gladly pay someone else to do?", [
-    ["Scrub the bathroom",45],["Do the dishes",25],["Vacuum",20],["Wash clothes",10]],73],
-  ["You’re on a road trip. What’s stashed in the car?", [
-    ["Spare cash",19],["Snacks or drinks",18],["Medical supplies",18],["A spare wheel",15],
-    ["Road atlas",7],["Battery cables",7],["Change of clothes",5],["Fuel container",2],["Emergency flare",2]],95],
-  ["The wind just picked up. What’s easier to do now?", [
-    ["Get a kite airborne",89],["Go sailing",7],["Ride the waves",2],["Dry the washing",2]],98],
-  ["Your runaway dog packed a bag. What’s missing?", [
-    ["The family cat",23],["Walking gear",17],["Dinner or dish",16],["A chew bone",9],
-    ["Shoes or clothing",6],["Bedding",6],["A prized toy",4],["Cash or wallet",4]],84],
-  ["What kind of films are worth the price of a theater ticket?", [
-    ["Action adventures",55],["Sci-fi",15],["Scary movies",11],["Nature films",3]],4],
-  ["Where are you most likely to be hunting for lost keys?", [
-    ["Around the house",55],["At the shops",17],["In a handbag",10],["In the car",7],["At a bar",6],["On the sand",5]],126],
-  ["You’re going on vacation. What would you hate to leave behind?", [
-    ["Bathroom essentials",29],["Outfits or footwear",28],["Cash or cards",20],["Prescriptions",9],["Photo gear",6]],131],
-  ["What do people do while looking in a mirror?", [
-    ["Clean their teeth",26],["Fix their hair",23],["Pop a blemish",19],["Try on clothes",17],["Rehearse a dance",15]],101],
-  ["What could you order straight from the deep fryer?", [
-    ["Fried chicken",61],["French fries",23],["Fish or shellfish",11],["Fried eggplant",2]],129],
-  ["Where can you shout at the top of your lungs and fit right in?", [
-    ["A public park",46],["A live show",19],["A ball game",17],["A theme park",5]],37],
-  ["When does a kid have to let their parents pick the outfit?", [
-    ["Someone’s wedding",26],["Easter Sunday",23],["Trick-or-treating",20],["A church service",15],["Christmas Day",4],["School portraits",4]],85],
-  ["What fear do lots of people share?", [
-    ["Being up high",50],["Creepy spiders",25],["Giving a speech",15],["Air travel",10]],71]
-].map(([q,a,source])=>({id:'b'+source,q,a,source}));
+  ["Name a New Year's resolution that is usually over by February",[["Going to the gym",38],["Dieting",26],["Saving money",16],["Waking up early",12],["No more sweets",8]],"Resolutions"],
+  ["Name something people promise to spend less time doing in the new year",[["Scrolling their phone",40],["Watching TV",22],["Working late",16],["Online shopping",12],["Complaining",10]],"Resolutions"],
+  ["Name something people buy in January because of a resolution",[["Gym membership",36],["Running shoes",22],["A planner",18],["A blender",14],["A water bottle",10]],"Resolutions"],
+  ["Name a habit people try to quit on January 1st",[["Smoking",34],["Drinking",24],["Junk food",20],["Biting nails",12],["Soda",10]],"Resolutions"],
+  ["Name a hobby people say this is the year they will finally start",[["Learning guitar",26],["Running",24],["Painting",18],["Learning a language",18],["Gardening",14]],"Resolutions"],
+  ["Name an excuse people give for skipping the gym in January",[["Too tired",32],["Too cold out",24],["Too busy",22],["Too crowded",12],["Sore from last time",10]],"Resolutions"],
+  ["Name something people want to save money for in the new year",[["A vacation",36],["A house",24],["A car",18],["Paying off debt",14],["A wedding",8]],"Resolutions"],
+  ["Name a food people swear off in January",[["Candy",28],["Fast food",26],["Soda",20],["Chips",14],["Bread",12]],"Resolutions"],
+  ["Name someone people resolve to call more often",[["Mom",40],["Grandparents",26],["An old friend",16],["Dad",10],["A sibling",8]],"Resolutions"],
+  ["Name a place people plan to finally visit next year",[["Hawaii",28],["Europe",26],["Disney World",18],["New York City",16],["The Grand Canyon",12]],"Resolutions"],
+  ["Name something people resolve to organize in January",[["Closet",34],["Garage",24],["Finances",18],["Kitchen",14],["Photos",10]],"Resolutions"],
+  ["Name a resolution a kid might make",[["Get better grades",32],["Keep room clean",26],["Read more",18],["Be nicer to a sibling",14],["Less screen time",10]],"Resolutions"],
+  ["Name something people shout at midnight",[["Happy New Year",60],["Cheers",16],["Woo-hoo",10],["The new year's number",8],["I love you",6]],"Midnight & the Countdown"],
+  ["Name something that falls from the ceiling or sky at midnight",[["Confetti",36],["Balloons",28],["The ball",20],["Fireworks",10],["Streamers",6]],"Midnight & the Countdown"],
+  ["Name a city famous for its New Year's Eve celebration",[["New York City",46],["Las Vegas",18],["Sydney",14],["London",12],["Paris",10]],"Midnight & the Countdown"],
+  ["Name someone people want to be standing next to at midnight",[["Spouse or partner",44],["Their kids",20],["Best friend",16],["A crush",12],["Parents",8]],"Midnight & the Countdown"],
+  ["Name something people hold in their hand during the countdown",[["Champagne glass",40],["Phone",26],["Noisemaker",14],["Sparkler",12],["Someone's hand",8]],"Midnight & the Countdown"],
+  ["Name a reason someone misses the countdown",[["Fell asleep",42],["In the bathroom",20],["Stuck in traffic",16],["Working",12],["Wrong time on the clock",10]],"Midnight & the Countdown"],
+  ["Name something people wear on New Year's Eve",[["Party hat",30],["Sequins",24],["Novelty glasses",20],["A suit or dress",16],["A tiara",10]],"Midnight & the Countdown"],
+  ["Name a noise you hear right at midnight",[["Cheering",32],["Fireworks",28],["Noisemakers",20],["Car horns",12],["Pots and pans",8]],"Midnight & the Countdown"],
+  ["Name something people do in the last minute of the year",[["Count down",38],["Pour drinks",22],["Find someone to kiss",18],["Start filming",14],["Make a wish",8]],"Midnight & the Countdown"],
+  ["Name something people post online at midnight",[["Fireworks video",30],["Party selfie",28],["Happy New Year message",22],["Photo of the kiss",12],["A year recap",8]],"Midnight & the Countdown"],
+  ["Name a place people watch the countdown from",[["Living room couch",40],["A party",24],["A bar",16],["Downtown",12],["Bed",8]],"Midnight & the Countdown"],
+  ["Name the first thing people do after the clock strikes twelve",[["Kiss someone",34],["Hug everyone",24],["Toast",20],["Text family",14],["Go to bed",8]],"Midnight & the Countdown"],
+  ["Name a finger food served at a New Year's Eve party",[["Meatballs",26],["Shrimp cocktail",24],["Cheese and crackers",22],["Pigs in a blanket",18],["Wings",10]],"Party Food & Drinks"],
+  ["Name something people toast with besides champagne",[["Sparkling cider",34],["Wine",24],["Beer",18],["Soda",14],["Water",10]],"Party Food & Drinks"],
+  ["Name a dip you would find on the party table",[["Spinach artichoke",28],["Salsa",24],["Queso",20],["Guacamole",18],["French onion",10]],"Party Food & Drinks"],
+  ["Name something that always runs out first at a party",[["Ice",34],["Chips",22],["Drinks",20],["Cups",14],["The good dip",10]],"Party Food & Drinks"],
+  ["Name a dessert served on New Year's Eve",[["Cake",28],["Cookies",24],["Chocolate-covered strawberries",20],["Cupcakes",16],["Cheesecake",12]],"Party Food & Drinks"],
+  ["Name a food people order when nobody wants to cook on New Year's Eve",[["Pizza",46],["Chinese food",22],["Wings",14],["Subs",10],["Tacos",8]],"Party Food & Drinks"],
+  ["Name something a guest brings to a New Year's Eve party",[["A bottle of wine",32],["Champagne",26],["A dessert",18],["Chips and dip",14],["Ice",10]],"Party Food & Drinks"],
+  ["Name a snack kids eat while waiting for midnight",[["Popcorn",36],["Pizza rolls",22],["Candy",20],["Chips",14],["Cookies",8]],"Party Food & Drinks"],
+  ["Name something you need to make a champagne toast",[["Champagne",40],["Glasses",30],["A corkscrew or strong thumb",12],["Ice bucket",10],["A speech",8]],"Party Food & Drinks"],
+  ["Name a fancy food people serve to feel festive",[["Shrimp",30],["Steak",22],["Lobster",20],["Caviar",16],["Charcuterie board",12]],"Party Food & Drinks"],
+  ["Name a breakfast food people eat after staying up all night",[["Pancakes",30],["Bacon and eggs",28],["Waffles",18],["Donuts",14],["Cereal",10]],"Party Food & Drinks"],
+  ["Name a drink for the designated driver",[["Soda",34],["Water",28],["Coffee",18],["Sparkling cider",12],["A mocktail",8]],"Party Food & Drinks"],
+  ["Name something people are glad to leave behind in the old year",[["Stress",30],["Bills",24],["A bad job",20],["Bad habits",16],["An ex",10]],"Year in Review"],
+  ["Name a big life event someone might have had this year",[["New baby",28],["Wedding",26],["New job",20],["Moved house",16],["Graduation",10]],"Year in Review"],
+  ["Name something people look back through on December 31st",[["Phone photos",42],["Social media posts",24],["Their calendar",14],["Bank statements",12],["Text messages",8]],"Year in Review"],
+  ["Name something that got more expensive this year",[["Groceries",36],["Gas",24],["Rent",20],["Eating out",12],["Insurance",8]],"Year in Review"],
+  ["Name a year-end list people love to read",[["Best movies",30],["Best songs",28],["Biggest news stories",18],["Best books",14],["Top baby names",10]],"Year in Review"],
+  ["Name something a family might do for the first time in a year",[["Take a big trip",32],["Get a pet",24],["Buy a house",20],["Host a holiday",14],["Go camping",10]],"Year in Review"],
+  ["Name something people say every single December",[["This year flew by",44],["Where did the time go",22],["Next year will be better",16],["I can't believe it's over",10],["I'm exhausted",8]],"Year in Review"],
+  ["Name something people lose track of during the year",[["Time",34],["Money spent",24],["Passwords",18],["Their resolutions",14],["Birthdays",10]],"Year in Review"],
+  ["Name a milestone birthday worth a big party",[["50",30],["21",26],["40",20],["30",14],["16",10]],"Year in Review"],
+  ["Name something people wish they had done more of this year",[["Traveling",32],["Seeing family",24],["Exercising",20],["Saving money",14],["Sleeping",10]],"Year in Review"],
+  ["Name something people throw away before the new year starts",[["Old calendar",30],["Leftovers",24],["The Christmas tree",20],["Old clothes",16],["Receipts",10]],"Year in Review"],
+  ["Name something people are proud of finishing this year",[["School or a degree",28],["A home project",24],["A race",18],["A book",16],["Paying off a loan",14]],"Year in Review"],
+  ["Name something people do on New Year's Day morning",[["Sleep in",44],["Watch the parade",20],["Make a big breakfast",16],["Clean up from the party",12],["Go for a walk",8]],"New Year's Day"],
+  ["Name something you would see at the Rose Parade",[["Flower-covered floats",44],["Marching bands",26],["Horses",14],["Waving royalty",10],["Crowds along the street",6]],"New Year's Day"],
+  ["Name a college football bowl game",[["Rose Bowl",44],["Sugar Bowl",20],["Orange Bowl",16],["Cotton Bowl",12],["Fiesta Bowl",8]],"New Year's Day"],
+  ["Name a food people eat on New Year's Day for good luck",[["Black-eyed peas",40],["Collard greens",20],["Pork and sauerkraut",18],["Cornbread",12],["Lentils",10]],"New Year's Day"],
+  ["Name something people take down on New Year's Day",[["Christmas tree",44],["Outdoor lights",26],["Stockings",12],["Wreath",10],["Party decorations",8]],"New Year's Day"],
+  ["Name something people drink the morning after a party",[["Coffee",42],["Water",28],["Orange juice",14],["Sports drink",10],["Tea",6]],"New Year's Day"],
+  ["Name a reason January 1st feels like a lazy day",[["Stayed up late",40],["Everything is closed",22],["Football is on",18],["It's cold out",12],["Work starts tomorrow",8]],"New Year's Day"],
+  ["Name something people start on January 1st",[["A diet",36],["A workout plan",26],["A budget",16],["A new planner",12],["Dry January",10]],"New Year's Day"],
+  ["Name a place that is closed on New Year's Day",[["Bank",34],["Post office",26],["School",20],["City offices",12],["The library",8]],"New Year's Day"],
+  ["Name something people do in a polar bear plunge",[["Jump in freezing water",40],["Scream",24],["Run back out",18],["Wear a costume",10],["Raise money",8]],"New Year's Day"],
+  ["Name a snack people eat while watching bowl games",[["Chips and dip",32],["Wings",26],["Pizza",20],["Chili",12],["Nachos",10]],"New Year's Day"],
+  ["Name something people write wrong during the first week of January",[["The year",62],["The date on a check",16],["Their age",10],["A form at work",6],["A homework heading",6]],"New Year's Day"],
+  ["Name a way kids celebrate New Year's Eve at home",[["Stay up late",40],["Watch movies",22],["Play games",18],["Bang pots and pans",12],["Drink sparkling juice",8]],"Kids & Family"],
+  ["Name a time families hold an early countdown for little kids",[["8 o'clock",34],["9 o'clock",32],["Noon",18],["7 o'clock",10],["10 o'clock",6]],"Kids & Family"],
+  ["Name a game families play on New Year's Eve",[["Family Feud",28],["Charades",24],["Cards",20],["Board games",18],["Bingo",10]],"Kids & Family"],
+  ["Name something a kid does to stay awake until midnight",[["Eats sugar",30],["Watches TV",26],["Plays video games",22],["Runs around",12],["Drinks soda",10]],"Kids & Family"],
+  ["Name someone who falls asleep before midnight",[["Grandpa",34],["The little kids",26],["Dad",18],["Grandma",14],["The dog",8]],"Kids & Family"],
+  ["Name a movie families watch while waiting for midnight",[["A Disney movie",34],["A Christmas movie",24],["A superhero movie",18],["A comedy",14],["Harry Potter",10]],"Kids & Family"],
+  ["Name something kids use to make noise at midnight",[["Pots and pans",32],["Party horns",28],["Their voices",18],["Poppers",14],["Bells",8]],"Kids & Family"],
+  ["Name something a parent says on New Year's Eve",[["You can stay up tonight",34],["Don't spill that",22],["Ten more minutes",18],["Smile for the picture",16],["Time for bed",10]],"Kids & Family"],
+  ["Name a craft kids make for New Year's Eve",[["Party hats",34],["Noisemakers",26],["Paper countdown clock",18],["Confetti poppers",14],["Wish jar",8]],"Kids & Family"],
+  ["Name something a family might do together on January 1st",[["Watch a parade",28],["Go for a hike",22],["Eat a big meal",22],["Play board games",16],["Visit relatives",12]],"Kids & Family"],
+  ["Name something grandparents say about New Year's Eve",[["I'll be asleep by ten",38],["We used to go dancing",22],["Be careful out there",18],["Where did the year go",14],["Call me at midnight",8]],"Kids & Family"],
+  ["Name something a kid hopes for in the new year",[["A pet",30],["A new game or toy",26],["A trip",18],["A later bedtime",14],["Making the team",12]],"Kids & Family"],
+  ["Name something waiting for you at work after the holidays",[["A full inbox",46],["Meetings",20],["Deadlines",16],["Leftover cookies",10],["A dead plant",8]],"Back-to-Work January Kickoff"],
+  ["Name a goal a team sets in January",[["Hit sales targets",30],["Communicate better",24],["Fewer meetings",20],["Launch a project",16],["Stay on budget",10]],"Back-to-Work January Kickoff"],
+  ["Name something coworkers ask each other in the first week back",[["How was your break",50],["Did you travel",18],["Any resolutions",14],["What did you get",10],["Are you caught up",8]],"Back-to-Work January Kickoff"],
+  ["Name a reason the first Monday of January is hard",[["Waking up early",38],["Too many emails",24],["Vacation is over",20],["It's dark and cold",10],["Forgot your password",8]],"Back-to-Work January Kickoff"],
+  ["Name something people forget over the holiday break",[["Their password",44],["What they were working on",24],["Their badge",14],["Meeting times",10],["A coworker's name",8]],"Back-to-Work January Kickoff"],
+  ["Name something a company does to kick off the new year",[["All-hands meeting",34],["Set annual goals",26],["Team lunch",18],["Announce new projects",12],["Team-building game",10]],"Back-to-Work January Kickoff"],
+  ["Name a work habit people promise to fix in the new year",[["Being late",28],["Procrastinating",26],["Messy desk",18],["Skipping lunch",16],["Answering email at night",12]],"Back-to-Work January Kickoff"],
+  ["Name something that fills the break room in January",[["Leftover holiday candy",36],["Healthy snacks",24],["Coffee",20],["Protein shakes",12],["Fruit trays",8]],"Back-to-Work January Kickoff"],
+  ["Name something people update at work in January",[["Their calendar",34],["Passwords",22],["Goals",20],["Benefits forms",14],["Email signature",10]],"Back-to-Work January Kickoff"],
+  ["Name a perk employees wish for in the new year",[["A raise",44],["More vacation days",22],["Remote days",16],["A bonus",10],["Free lunch",8]],"Back-to-Work January Kickoff"],
+  ["Name something a boss says in the first meeting of the year",[["Welcome back",34],["This is going to be a big year",26],["Let's hit the ground running",20],["Here are our goals",12],["Any questions",8]],"Back-to-Work January Kickoff"],
+  ["Name something teachers face on the first day back in January",[["Sleepy students",38],["Forgotten routines",22],["Missing homework",18],["New seating chart",12],["Snow day rumors",10]],"Back-to-Work January Kickoff"]
+].map(([q,a,category],i)=>({id:'nye'+(i+1),q,a,category,source:i+1}));

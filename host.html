@@ -81,10 +81,16 @@
       <div class="stat"><span id="strike-label">Strikes</span><div id="strikes"></div></div>
     </section>
 
-    <section id="phoneStatus" aria-label="Live buzzer" hidden>
+    <section id="phoneStatus" aria-label="Live lineup" hidden>
       <button id="showInvite" class="host"></button>
       <strong id="buzzText" role="status"></strong>
-      <button class="host" id="buzzControl"></button>
+      <div class="turnActions host">
+        <button id="giveRed" class="takeTeam team0" hidden></button>
+        <button id="giveBlue" class="takeTeam team1" hidden></button>
+        <button id="skipTurn" hidden>Skip turn</button>
+        <button id="turnOptions" aria-label="Lineup options" title="Lineup options" hidden>Lineup</button>
+        <button id="buzzControl"></button>
+      </div>
     </section>
     <nav class="controls host" aria-label="Host controls">
       <button id="key" class="action" title="Preview the answers on the host board (K)"></button>
@@ -107,6 +113,7 @@
   <script src="ui.js"></script>
   <script src="game.js"></script>
   <script src="qr.js"></script>
+  <script src="lineup.js"></script>
   <script src="phones.js"></script>
 </body>
 </html>

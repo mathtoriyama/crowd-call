@@ -86,3 +86,34 @@
  #phoneStatus{padding:.45rem}
  .inviteText .action.gold{padding:0 .45rem}
 }
+/* Live turns sit next to the host controls. The TV receives only the status. */
+.connected:not(.audience) #phoneStatus{width:min(96%,1080px);min-height:54px;gap:.72rem}
+#buzzText{flex:1 1 15rem;min-width:0;white-space:normal;text-wrap:balance}
+.audience #buzzText{flex-basis:auto}
+.turnActions{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;align-items:center}
+#phoneStatus .turnActions button{padding:.55rem .75rem;min-height:36px;border-radius:10px;line-height:1.1;max-width:13rem;overflow-wrap:anywhere;white-space:normal}
+.turnActions button{background:#54348f;box-shadow:inset 0 1px 0 #ffffff30,0 2px 0 #13082d}
+.turnActions .team0{background:linear-gradient(#db3256,#ae1941)}
+.turnActions .team1{background:linear-gradient(#296add,#154eb1)}
+.turnActions button:hover:not(:disabled){filter:brightness(1.18)}
+.turnActions button:disabled{opacity:.48}
+#turnList{margin-top:1rem;max-height:52svh;overflow:auto}
+#turnList button{width:100%;justify-content:flex-start;padding:.75rem}
+#turnList button:hover{background:#ffffff24}
+#turnList b,.person .now{color:#ffdd58;font-size:.91rem;white-space:nowrap}
+#turnList b{margin-left:auto}
+.person .badge{max-width:42%}
+@media(max-width:980px){
+ .connected:not(.audience) #phoneStatus{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.45rem .8rem;padding:.58rem .7rem}
+ .turnActions{grid-column:1/-1}
+ .connected:not(.audience) #buzzText{order:0;width:auto;padding:.1rem 0}
+ .turnActions button{flex:1}
+}
+@media(max-width:520px){
+ .connected:not(.audience) #phoneStatus{width:95%;gap:.5rem .55rem}
+ #phoneStatus .turnActions button{padding:.52rem .32rem;font-size:.875rem;min-height:38px}
+ .turnActions{gap:.36rem}
+ #phoneStatus #buzzControl{flex:0 1 auto;min-width:4.2rem}
+ .connected:not(.audience) #buzzText{font-size:.93rem}
+ .person{gap:.45rem}
+}

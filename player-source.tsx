@@ -2,9 +2,10 @@ import {createRoot} from 'react-dom/client';
 
 import {useCallback,useEffect,useRef,useState,FormEvent} from 'react';
 import {Check,LogOut,Radio,Send,Zap,Smartphone,X,WifiOff,Timer,Pause} from 'lucide-react';
-type Player={id:string;name:string;team:number};
+type Player={id:string;name:string;team:number;seat?:number};
+type Turn={phase:'faceoff'|'board'|'steal';players:Player[];next?:Player|null};
 type Clock={endsAt:number;remainingMs:number};
-type Board={number:number;teams:{name:string;score:number}[];points:number;strikes:number;award:number;champion:number;paused:boolean;timer?:Clock|null;tiles:([string,number,boolean]|null)[]};
+type Board={number:number;teams:{name:string;score:number}[];points:number;strikes:number;award:number;champion:number;paused:boolean;timer?:Clock|null;tiles:([string,number,boolean]|null)[];turn?:Turn};
 type Game={code:string;board:Board;epoch:string;buzz:Player&{guess?:string}|null;me:Player};
 type Seat={token:string;code:string};
 const session='crowd.call.guest.v1';
@@ -49,11 +50,27 @@ function Countdown({timer}:{timer:Clock}){
 }
 function Logo(){return <div className="logo" aria-label="Crowd Call!"><img src="./mic.svg" width="53" height="53" alt=""/>Crowd <span>Call!</span></div>}
 function Mascot({team}:{team:number}){return <div className={'mascot m'+team} aria-hidden/>}
+function PlayerLabel({person}:{person:Player}){
+  return <span className={'playerLabel c'+person.team}>
+    {person.seat&&<b>#{person.seat}</b>}<span>{person.name}</span>
+  </span>;
+}
+function turnState({board,buzz,me}:Game){
+  const turn=board.turn, faceoff=turn?.phase==='faceoff';
+  const done=board.award!==-1||!board.tiles.includes(null);
+  const waiting=!!turn&&(faceoff?turn.players.length!==2:turn.players.length!==1);
+  const eligible=!turn||(!waiting&&turn.players.some(p=>p.id===me.id));
+  const answering=eligible&&(buzz?buzz.id===me.id:!!turn&&!faceoff);
+  const canBuzz=eligible&&(!turn||faceoff)&&!buzz;
+  const alert=!!turn&&!done&&!board.paused&&eligible&&(canBuzz||(answering&&!buzz?.guess));
+  return {done,waiting,faceoff,answering,canBuzz,alert};
+}
 const defaultNames=['Red Foxes','Blue Sharks'];
 export default function Play(){
   const [names,setNames]=useState(defaultNames),[code,setCode]=useState(''),[name,setName]=useState(''),[team,setTeam]=useState(-1);
   const [game,setGame]=useState<Game|null>(null),[notice,setNotice]=useState(''),[guess,setGuess]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[offline,setOffline]=useState(false),[confirmLeave,setConfirmLeave]=useState(false);
   const infoId=useRef(0), active=useRef<Seat|null>(null),generation=useRef(0),waiting=useRef(false),sending=useRef(false),lastEpoch=useRef('');
+  const alerted=useRef('');
   const abandon=useCallback((message:string)=>{
     generation.current++;active.current=null;lastEpoch.current='';
     try{sessionStorage.removeItem(session)}catch{}
@@ -61,6 +78,11 @@ export default function Play(){
   },[]);
   const update=useCallback((incoming:Game)=>{
     if(lastEpoch.current!==incoming.epoch){setGuess('');setNotice('');lastEpoch.current=incoming.epoch}
+    // The same player can be up twice in a row. Only a new turn warrants a second alert.
+    if(turnState(incoming).alert&&!document.hidden&&alerted.current!==incoming.epoch){
+      alerted.current=incoming.epoch;
+      try{navigator.vibrate?.([85,55,100])}catch{}
+    }
     setReady(true);setGame(incoming);setOffline(false);
   },[]);
   const poll=useCallback(async()=>{
@@ -145,12 +167,14 @@ export default function Play(){
     {!code&&<a className="hostLink" href="./host.html">Host a game</a>}
   </main>;
   const {board:b,me,buzz}=game;
-  const mine=buzz?.id===me.id, done=b.award!==-1||!b.tiles.includes(null);
+  const {done,waiting:waitingForPlayers,faceoff,answering,canBuzz,alert}=turnState(game);
+  const turn=b.turn, next=turn?.next, steal=turn?.phase==='steal';
+  const showAlert=alert&&!offline;
   return <main className="play">
     <header><Logo/><button className="leave" onClick={()=>setConfirmLeave(true)}><LogOut size={17}/>Leave</button></header>
     {confirmLeave&&<div className="exit" role="dialog" aria-label="Leave game"><p>Leave this game?</p><button onClick={()=>setConfirmLeave(false)}>Stay</button><button onClick={()=>act('leave')} disabled={busy}>Leave room</button></div>}
     <section className="scores">{b.teams.map((t,i)=><div className={'team c'+i+(i===me.team?' mine':'')} key={i}>
-      <Mascot team={i}/><div><strong>{t.name}</strong>{me.team===i&&<small>Your team</small>}</div><b>{t.score}</b></div>)}</section>
+      <Mascot team={i}/><div><strong>{t.name}</strong>{me.team===i&&(me.seat?<small className="mySeat">You · #{me.seat}</small>:<small>Your team</small>)}</div><b>{t.score}</b></div>)}</section>
     <div className="roundLine"><h1 className="round">Round {String(b.number).padStart(2,'0')}</h1>
       {b.timer&&<Countdown timer={b.timer}/>}
     </div>
@@ -158,18 +182,32 @@ export default function Play(){
       {t?<><span>{t[0]}</span><b>{t[1]}</b></>:i+1}
     </div>)}</section>
     <section className="stats"><span>Round points <b>{b.points}</b></span><span>{b.strikes===3&&!done?'Steal!':'Strikes'}<span aria-label={b.strikes+' strikes'}>{[0,1,2].map(i=><X key={i} className={i<b.strikes?'hit':''} strokeWidth={4.8} size={23}/>)}</span></span></section>
-    <section className="console" aria-live="polite">
+    <section className={'console'+(showAlert?' called':'')} aria-live="polite">
+      {showAlert&&<p className="callout" key={game.epoch} role="alert" aria-atomic="true">
+        <Zap size={20} fill="currentColor" aria-hidden/>
+        {faceoff?(canBuzz?'Your face-off!':'You buzzed in!'):steal?'Your turn to steal!':'It’s your turn!'}
+      </p>}
       {offline?<p><WifiOff size={22}/> Reconnecting…</p>:done?<p>{b.award>=0?b.teams[b.award].name+(b.champion===b.award?' win the game!':' take the round!'):'All answers revealed.'}</p>
-      :b.paused?<p>The host paused the buzzer.</p>
-      :mine?<><p className="turn"><Zap size={20} fill="currentColor"/> You’re up!</p>
+      :b.paused?<p>The host paused play.</p>
+      :waitingForPlayers?<p>{faceoff?'Waiting for a player on each team.':'Waiting for a player to join.'}</p>
+      :answering?<>{!turn&&<p className="turn"><Zap size={20} fill="currentColor"/> You’re up!</p>}
         {buzz?.guess?<p className="sent">Sent to host · {buzz.guess}</p>:<form className="guess" onSubmit={e=>act('guess',e)}>
           <label htmlFor="guess">Answer aloud or send a guess</label>
           <div><input id="guess" value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Your answer" maxLength={80} autoComplete="off" required/><button type="submit" className="gold" disabled={busy||!guess.trim()} aria-label="Send guess"><Send size={20}/>Send</button></div></form>}</>
-      :buzz?<><p className="turn">{buzz.name} buzzed in!</p><p className="sub">Wait for the host to clear the buzzer.</p></>
-      :<button type="button" className="gold buzz" onClick={()=>act('buzz')} disabled={busy}><Zap fill="currentColor" strokeWidth={2.5} size={30}/>{busy?'Buzzing…':'Buzz in!'}</button>}
+      :turn&&!faceoff?<p className="turn strip">{steal?'Steal':'Now playing'} <PlayerLabel person={turn.players[0]}/></p>
+      :buzz?<><p className="turn strip"><PlayerLabel person={buzz}/> buzzed in!</p><p className="sub">Waiting for the host.</p></>
+      :<>
+        {turn&&<>
+          {!canBuzz&&<p className="turn">Face-off</p>}
+          <div className="duel"><PlayerLabel person={turn.players[0]}/><strong>vs</strong><PlayerLabel person={turn.players[1]}/></div>
+        </>}
+        {canBuzz&&<button type="button" className="gold buzz" onClick={()=>act('buzz')} disabled={busy}><Zap fill="currentColor" strokeWidth={2.5} size={30}/>{busy?'Buzzing…':'Buzz in!'}</button>}
+      </>}
+      {next&&!offline&&!done&&!b.paused&&!waitingForPlayers&&!faceoff&&next.id!==turn?.players[0]?.id&&
+        (next.id===me.id?<p className="soon">You’re next!</p>:<p className="sub strip">Up next <PlayerLabel person={next}/></p>)}
       {notice&&<p className="notice">{notice}</p>}
     </section>
-    <footer><Radio size={16}/><span>{me.name}</span><i/>Room {game.code}</footer>
+    <footer><Radio size={16}/><span>{me.seat?'#'+me.seat+' · ':''}{me.name}</span><i/>Room {game.code}</footer>
   </main>;
 }
 

@@ -2,9 +2,9 @@
 const player = document.documentElement.classList.contains('audience');
 const modal = $('modal');
 const sessionKey = 'crowd.call.session.v1';
-const sourceURL = 'https://www.buzzfeed.com/kellyrissman/family-feud-questions';
+const sourceURL = 'https://family-feud.com/new-years-eve-family-feud-questions';
 const defaultTeams = [{name:'Red Foxes',score:0},{name:'Blue Sharks',score:0}];
-const readyRound = {earned:[],leftovers:[],strikes:0,review:false,award:-1};
+const readyRound = {lineup:null,earned:[],leftovers:[],strikes:0,review:false,award:-1};
 let game, custom=[], historyStack=[], soundOn=true, seeKey=false, screenWindow;
 // The clock runs independently of scoring. Undoing a strike must never rewind it.
 let roundTimer=null,timerSeconds=30,tickHandle,armedDeadline=0;
@@ -35,11 +35,11 @@ function newGame(teams=defaultTeams,goal=300,avoid=[]){
 // An import or deletion changes the bank for saved undo snapshots as well.
 // Insert new questions at random without reordering the existing ones.
 function reconcileDeck(state){
-  if(!state.deck)return {...state,deck:shuffledDeck()};
   const available=new Set(allRounds().map(r=>r.id));
-  const deck=state.deck.filter(id=>available.delete(id));
+  const used=(state.used||[state.id]).filter(id=>available.has(id));
+  const deck=(state.deck||[]).filter(id=>available.delete(id));
   for(const id of available)deck.splice(Math.floor(Math.random()*(deck.length+1)),0,id);
-  return {...state,deck};
+  return {...state,deck,used};
 }
 const current=()=>allRounds().find(r=>r.id===game.id);
 const points=()=>game.earned.reduce((sum,i)=>sum+current().a[i][1],0);
@@ -58,18 +58,35 @@ function notify(message,ms=2600){
   $('toast').classList.add('visible');
   toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),ms);
 }
-function loaded(value){
-  if(!value || !value.game || !Array.isArray(value.custom) || !starterRounds.concat(value.custom).some(r=>r.id===value.game.id))return false;
-  custom=value.custom; game=reconcileDeck(value.game); soundOn=value.soundOn;
-  roundTimer=value.roundTimer||null;
+function loaded(value,restore=false){
+  if(!value?.game || !Array.isArray(value.custom))return false;
+  const prior=value.game;
+  const oldStarter=/^b\d+$/.test(prior.id);
+  if(oldStarter&&!restore)return false;
+  const own=new Set(value.custom.map(r=>r.id));
+  if(!oldStarter&&!own.has(prior.id)&&!starterRounds.some(r=>r.id===prior.id))return false;
+  custom=value.custom;
+  soundOn=value.soundOn??true;
   timerSeconds=value.timerSeconds||30;
-  historyStack=value.historyStack||[]; revision=value.revision;
+  revision=value.revision;
+  if(oldStarter){
+    // The old question no longer exists. Keep banked points, never reuse its answer indices.
+    game={...newGame(prior.teams,prior.goal,[...own]),teams:prior.teams,
+      number:(prior.number||1)+(prior.award>=0?1:0),champion:prior.champion??-1};
+    historyStack=[];roundTimer=null;
+  }else{
+    game=reconcileDeck(prior);
+    const liveIds=new Set(game.deck);
+    historyStack=(value.historyStack||[]).filter(state=>liveIds.has(state.id));
+    roundTimer=value.roundTimer||null;
+  }
   return true;
 }
 let needsSave=true;
 try{
   const stored=JSON.parse(localStorage.getItem(sessionKey));
-  if(loaded(stored))needsSave=!stored.game.deck;
+  if(loaded(stored,true))needsSave=stored.game.id!==game.id ||
+    JSON.stringify(stored.game.deck)!==JSON.stringify(game.deck) || historyStack.length!==(stored.historyStack||[]).length;
 }catch{}
 if(!game)game=newGame();
 function snapshot(){return {game,custom,soundOn,historyStack,revision,roundTimer,timerSeconds}}
@@ -126,11 +143,11 @@ function flip(i){
     return;
   }
   const earned=removing?game.earned.filter(n=>n!==i):[...game.earned,i];
-  commit({earned},{type:removing?'hide':'flip',i});
+  commit({earned,...(!removing&&window.nextInLine?.(false))},{type:removing?'hide':'flip',i});
 }
 function strike(){
   if(game.strikes>=3||game.award!==-1||game.review||game.earned.length===current().a.length)return;
-  commit({strikes:game.strikes+1},{type:'strike'});
+  commit({strikes:game.strikes+1,...window.nextInLine?.(game.strikes===2)},{type:'strike'});
 }
 function award(index){
   if(game.award!==-1)return;
@@ -460,24 +477,39 @@ function settings(teamIndex){
 }
 function questionBank(){
   dialog('Question bank','<div class="between"><button class="action" id="random">'+icon('shuffle')+'Random round</button><button id="add" class="action gold">'+icon('plus')+'Add questions</button></div>'+
-  '<input id="filter" type="search" placeholder="Find a question…" aria-label="Find a question" style="margin-top:1.2rem"><div class="between"><span id="count"></span><span class="fine">Choose a prompt to play it</span></div>'+
-  '<div id="catalog"></div><p class="fine">Starter rounds adapt survey topics and scores from <a href="'+sourceURL+'" target="_blank" rel="noopener noreferrer">Kelly Rissman’s BuzzFeed list</a>. Added questions stay in this browser.</p>','bank');
+  '<div class="bankFilters"><input id="filter" type="search" placeholder="Question or number…" aria-label="Find a question"><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div>'+
+  '<div class="between"><span id="count"></span><span class="fine">Choose a prompt to play it</span></div>'+
+  '<div id="catalog"></div><p class="fine"><a href="'+sourceURL+'" target="_blank" rel="noopener noreferrer">New Year’s Eve by Family Feud Maker</a> includes 84 questions. The point values are estimates. Added questions stay in this browser.</p>','bank');
+  for(const title of new Set(starterRounds.map(r=>r.category)))$('category').append(el('option','',title));
+  if(custom.length)$('category').append(el('option','','Your questions'));
   $('add').onclick=addQuestions;
   $('random').onclick=()=>{
-    const pool=allRounds().filter(r=>r.id!==game.id);
+    const pool=filtered().filter(r=>r.id!==game.id);
+    if(!pool.length)return;
     const rest=pool.filter(r=>!game.used.includes(r.id));
     advance(choose(rest.length?rest:pool).id);
   };
+  function filtered(){
+    const normalize=s=>s.toLowerCase().replaceAll('’',"'");
+    const phrase=normalize($('filter').value.trim()).replace(/^#(?=\d)/,'');
+    const category=$('category').value;
+    return custom.concat(starterRounds).filter(r=>{
+      const group=r.category||'Your questions';
+      if(category&&category!==group)return false;
+      if(/^\d+$/.test(phrase))return r.source===Number(phrase);
+      return normalize(r.q).includes(phrase)||normalize(group).includes(phrase);
+    });
+  }
   function showList(){
-    const phrase=$('filter').value.toLowerCase().trim();
-    const list=custom.concat(starterRounds).filter(r=>r.q.toLowerCase().includes(phrase)||String(r.source||'')===phrase);
+    const list=filtered();
+    $('random').disabled=!list.some(r=>r.id!==game.id);
     $('count').textContent=list.length+' question'+(list.length===1?'':'s');
     $('catalog').replaceChildren();
     list.forEach(r=>{
       const active=r.id===game.id;
       const article=el('article',active?'active':'');
       const btn=el('button','select');
-      btn.append(el('span','',r.q),el('small','',(active?'Now playing  ·  ':game.used.includes(r.id)?'Played  ·  ':'')+r.a.length+' answers  ·  '+(r.source?'BuzzFeed #'+r.source:'Your question')));
+      btn.append(el('span','',r.q),el('small','',(active?'Now playing  ·  ':game.used.includes(r.id)?'Played  ·  ':'')+(r.source?'#'+r.source+'  ·  '+r.category:'Your question')+'  ·  '+r.a.length+' answers'));
       btn.onclick=()=>active?modal.close():advance(r.id);
       const peek=el('button','iconbutton');peek.innerHTML=icon('eye');peek.title='Preview answers';peek.setAttribute('aria-label','Preview answers for '+r.q);
       peek.onclick=()=>{
@@ -504,10 +536,10 @@ function questionBank(){
     if(!list.length)$('catalog').append(el('p','','No matching questions.'));
     $('catalog').scrollTop=0;
   }
-  $('filter').oninput=showList;showList();
+  $('category').onchange=$('filter').oninput=showList;showList();
 }
 function addQuestions(){
-  dialog('Add questions','<p>Type or paste numbered questions. Give each one 2–10 answers with points from 1 to 100, one per line. You can also paste rounds from the <a href="'+sourceURL+'" target="_blank" rel="noopener noreferrer">BuzzFeed list</a>.</p>'+
+  dialog('Add questions','<p>The 84 New Year’s Eve questions are already in the bank. To add your own, give each numbered question 2–10 answers with points from 1 to 100, one per line.</p>'+
     '<textarea id="raw" aria-label="Questions and answers" placeholder="1. What do you bring on a picnic?&#10;Blanket (38)&#10;Sandwiches (26)&#10;Basket (16)&#10;&#10;2. What might you see on a hike?&#10;Trees (44)&#10;Birds (23)"></textarea>'+
     '<p class="fine" id="result" role="status">Include the question number and each score in parentheses.</p><div id="sample"></div>'+
     '<div class="row actions"><button id="back" class="action">Go back</button><button class="action gold" disabled id="importNow">Add to bank</button></div>');
