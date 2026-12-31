@@ -1,13 +1,6 @@
 # Crowd Call!
 
-**Ready for mathtoriyama.github.io.** The room service is configured. Leave `config.js` as supplied in this ZIP. No PeerJS setup, API keys, or build steps are required.
-
-## Publish on GitHub Pages
-
-1. Sign in to **mathtoriyama** and create a public repository named **crowd-call**. You can use a different repository name on the same account.
-2. Extract the ZIP on your computer. Upload the extracted **files and folders** at the repository root, including the **fonts** folder. Make sure **index.html** and **host.html** sit directly at the root. Commit to **main**.
-3. In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**. Select **main**, **/(root)** and **Save**.
-4. Once the deployment finishes, open the Pages URL GitHub provides. For the suggested repository the player lobby will be at [mathtoriyama.github.io/crowd-call/](https://mathtoriyama.github.io/crowd-call/) and the host board at [host.html](https://mathtoriyama.github.io/crowd-call/host.html).
+The player lobby will be at [mathtoriyama.github.io/crowd-call/](https://mathtoriyama.github.io/crowd-call/) and the host board at [host.html](https://mathtoriyama.github.io/crowd-call/host.html).
 
 Players need only a browser and a connection. They can play without a GitHub or ChatGPT account.
 
