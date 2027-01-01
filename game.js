@@ -129,6 +129,7 @@ function undo(){
   if(!historyStack.length)return;
   const prior=game;
   game=reconcileDeck(historyStack.pop());
+  window.alignPhoneSeat?.();
   if(prior.id!==game.id||prior.number!==game.number||roundComplete())roundTimer=null;
   save();render();notify('Last action undone',1350);
 }

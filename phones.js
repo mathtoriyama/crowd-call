@@ -22,6 +22,7 @@
       return 'Face-off · '+turn.players.map(label).join(' vs ');
     }
     const active=turn.players[0];
+    if(info.chooseSteal)return 'Choose the team that will steal';
     if(!active)return 'Waiting for a teammate';
     const lead=turn.phase==='steal'?'Steal':'Up now';
     return lead+' · '+label(active)+(turn.next?'   /   Next · '+label(turn.next):'');
@@ -48,19 +49,19 @@
       if(!info.casting&&modal.open&&modal.dataset.cast==='yes')modal.close();
     }else{
       $('showInvite').innerHTML=qrIcon+' '+escapeText(code);
-      const face=info.turn?.phase==='faceoff';
+      const choosing=info.turn?.phase==='faceoff'||info.chooseSteal;
       const available=!offline&&!waiting&&!paused;
       for(const [i,id] of ['giveRed','giveBlue'].entries()){
         const button=$(id);
-        button.hidden=!face||waiting||!roster.length;
+        button.hidden=!choosing||waiting||!roster.length;
         button.disabled=!available||!roster.some(p=>p.team===i);
-        button.textContent='Play · '+game.teams[i].name;
+        button.textContent=(info.chooseSteal?'Steal · ':'Play · ')+game.teams[i].name;
       }
-      $('skipTurn').hidden=face||waiting;
+      $('skipTurn').hidden=choosing||waiting;
       $('skipTurn').disabled=!available||!info.turn.players.length;
-      $('turnOptions').hidden=face||waiting;
+      $('turnOptions').hidden=choosing||waiting;
       $('turnOptions').disabled=!available;
-      $('buzzControl').textContent=hit?(face?'Clear buzzer':'Clear guess'):paused?'Resume':'Pause';
+      $('buzzControl').textContent=hit?(choosing?'Clear buzzer':'Clear guess'):paused?'Resume':'Pause';
       $('buzzControl').disabled=waiting||offline;
       if(modal.open&&modal.classList.contains('invites'))drawRoster();
     }
@@ -78,17 +79,62 @@
     return;
   }
   const state=()=>room&&game.lineup?.code===room.code?game.lineup:null;
-  const turn=()=>Lineup.turn(roster,game.number,state());
+  const chooseSteal=()=>game.strikes===3&&!state();
+  const faceKey=()=>JSON.stringify([game.id,game.number]);
+  function turn(){
+    // A manual game may already have three strikes when a room opens.
+    // Neither team can buzz until the host chooses the stealing side.
+    if(chooseSteal())return {phase:'steal',players:[],next:null};
+    const pair=room?.face?.key===faceKey()?room.face.players:[];
+    // The service requires two names to accept a face-off guess. Keep the
+    // original matchup while the connected winner answers, even if the
+    // other player drops. Clearing the buzzer releases that matchup.
+    if(!state()&&buzz&&pair.some(p=>p.id===buzz.id)&&roster.some(p=>p.id===buzz.id))
+      return {phase:'faceoff',players:pair,next:null};
+    return Lineup.turn(roster,game.number,state(),room?.spans,pair);
+  }
+  function rememberPair(){
+    const current=turn();
+    // Keep this round's pair through Play so Undo restores the same matchup.
+    if(room.face?.key!==faceKey())room.face=null;
+    if(current.phase==='faceoff'&&current.players.length===2)
+      room.face={key:faceKey(),players:current.players};
+  }
+  // Save an actual replacement seat without adding an extra Undo step.
+  // Undo can itself restore a seat that has since gone offline.
+  window.alignPhoneSeat=()=>{
+    const active=state();
+    if(!active)return false;
+    const replacement=turn().players[0];
+    if(!replacement||replacement.seat===active.seat)return false;
+    game={...game,lineup:{...active,seat:replacement.seat}};
+    return true;
+  };
+  function recordSeats(){
+    room.spans=[0,1].map(team=>Math.max(room.spans?.[team]||0,
+      ...roster.filter(p=>p.team===team).map(p=>p.seat)));
+  }
+  function updateRoster(members){
+    roster=members;
+    recordSeats();
+    if(buzz&&!roster.some(p=>p.id===buzz.id))buzz=null;
+    remember();
+    if(window.alignPhoneSeat())save();
+    else window.syncPhoneBoard();
+  }
   const order=(next)=>next?{...next,code:room.code,step:(state()?.step||0)+1}:null;
   // Commit the next seat together with the score. Undo restores them together.
   window.nextInLine=steal=>{
     const active=state();
     if(!active||active.phase==='steal')return {};
-    return {lineup:order(Lineup.advance(roster,game.number,active,steal))};
+    return {lineup:order(Lineup.advance(roster,game.number,active,steal,room.spans))};
   };
   function playTeam(team){
-    if(!room||roundComplete()||!roster.some(p=>p.team===team))return;
-    commit({lineup:order(Lineup.play(roster,game.number,team))});
+    if(!room||state()||roundComplete()||!roster.some(p=>p.team===team))return;
+    const called=turn().players.find(p=>p.team===team);
+    const next=chooseSteal()?Lineup.stealTurn(roster,game.number,team,room.spans)
+      :Lineup.play(roster,game.number,team,room.spans,called);
+    commit({lineup:order(next)});
   }
   function changeTurn(){
     if(!room||!state()||roundComplete())return;
@@ -111,6 +157,7 @@
       };
       $('turnList').append(row);
     });
+    $('faceAgain').hidden=state().phase==='steal';
     $('faceAgain').onclick=()=>{modal.close();commit({lineup:null})};
   }
   // Only the display state crosses to the public service. No answer key,
@@ -129,7 +176,7 @@
   const localBoardKey=(state=board())=>JSON.stringify([game.id,state]);
   // Updating the on-deck player, team name, timer or face-off points must
   // not erase a pending answer. Only a new turn releases the previous one.
-  const turnKey=()=>JSON.stringify([game.id,game.number,game.lineup,turn().players.map(p=>p.id),roundComplete(),!!room?.paused]);
+  const turnKey=()=>JSON.stringify([game.id,game.number,game.lineup,chooseSteal(),turn().players.map(p=>p.id),roundComplete(),!!room?.paused]);
   // Timer changes reuse the current turn, preserving the winner and any typed guess.
   const clockKey=()=>JSON.stringify(roundTimer);
   function publicBoard(state=board()){
@@ -138,12 +185,12 @@
   }
   function remember(){
     try{
-      if(room)sessionStorage.setItem(phoneKey,JSON.stringify({...room,seats:roster}));else sessionStorage.removeItem(phoneKey);
+      if(room)sessionStorage.setItem(phoneKey,JSON.stringify({...room,seats:roster,heldId:buzz?.id}));else sessionStorage.removeItem(phoneKey);
     }catch{}
   }
   let lastRefresh=0;
   function refresh(){
-    const info=room?{code:room.code,count:roster.length,offline,paused:room.paused,casting,turn:turn(),
+    const info=room?{code:room.code,count:roster.length,offline,paused:room.paused,casting,turn:turn(),chooseSteal:chooseSteal(),
       waiting:game.award!==-1||game.review||game.earned.length===current().a.length,
       buzz:buzz?{name:buzz.name,team:buzz.team,seat:buzz.seat}:null}:null;
     display(info?{...info,guess:buzz?.guess}:null);
@@ -182,7 +229,8 @@
   function release(toggle=false){
     if(!room)return;
     if(toggle)room.paused=!room.paused;
-    room.epoch=crypto.randomUUID();buzz=null;lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();
+    room.epoch=crypto.randomUUID();buzz=null;rememberPair();
+    lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();
     dirty=true;remember();refresh();sync();
   }
   window.syncPhoneBoard=()=>{
@@ -202,20 +250,9 @@
       if(!room||room!==session)return;
       offline=false;
       if(epoch===room.epoch&&res.epoch===epoch){
-        const rosterChanged=JSON.stringify(roster)!==JSON.stringify(res.roster);
-        roster=res.roster;
         if(res.buzz&&!buzz)playSound('new');
         buzz=res.buzz;
-        if(rosterChanged){
-          remember();
-          // Skip an offline player without allowing their reconnect to take
-          // the ongoing turn away from the next teammate.
-          const replacement=turn().players[0];
-          if(state()&&replacement&&replacement.seat!==state().seat){
-            game={...game,lineup:{...state(),seat:replacement.seat}};
-            save();
-          }else window.syncPhoneBoard();
-        }
+        if(JSON.stringify(roster)!==JSON.stringify(res.roster))updateRoster(res.roster);
       }else dirty=true;
       refresh();
     }catch(err){
@@ -295,11 +332,13 @@
       btn.setAttribute('aria-label',btn.title);
       btn.innerHTML=icon('x');
       btn.onclick=async()=>{
+        const session=room;
         btn.disabled=true;
         try{
           await api('kick',{pick:person.id});
-          roster=roster.filter(p=>p.id!==person.id);
-          remember();window.syncPhoneBoard();refresh();
+          if(!room||room!==session)return;
+          updateRoster(roster.filter(p=>p.id!==person.id));
+          refresh();
         }catch{btn.disabled=false;btn.textContent='Retry'}
       };
       row.append(btn);$('roster').append(row);
@@ -318,7 +357,15 @@
   try{room=JSON.parse(sessionStorage.getItem(phoneKey))}catch{}
   if(room){
     roster=Array.isArray(room.seats)?room.seats:[];
-    dirty=true;lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();sync();
+    // Preserve a pending face-off during the first sync after a host reload.
+    // Only the winner's ID is cached. The service supplies any private guess.
+    buzz=roster.find(p=>p.id===room.heldId)||null;
+    delete room.heldId;
+    recordSeats();
+    dirty=true;lastBoard=localBoardKey();lastTurn=turnKey();lastClock=clockKey();
+    rememberPair();
+    if(window.alignPhoneSeat())save();
+    sync();
   }
   refresh();
 })();

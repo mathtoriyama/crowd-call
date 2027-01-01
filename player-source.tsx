@@ -145,6 +145,12 @@ export default function Play(){
     }finally{sending.current=false;setBusy(false)}
   }
   if(!ready)return <main className="join"><Logo/><p role="status">Connecting…</p></main>;
+  // A failed first poll after reload still has a seat. Retrying must use its token.
+  if(!game&&offline&&active.current)return <main className="join">
+    <Logo/><p role="status">Reconnecting to room {active.current.code}…</p>
+    <button className="gold" onClick={poll}>Retry now</button>
+    <button onClick={()=>{abandon('');setCode('')}}>Forget seat and change rooms</button>
+  </main>;
   if(!game)return <main className="join">
     <Logo/>
     <form className="entry" onSubmit={e=>act('join',e)}>
@@ -189,7 +195,7 @@ export default function Play(){
       </p>}
       {offline?<p><WifiOff size={22}/> Reconnecting…</p>:done?<p>{b.award>=0?b.teams[b.award].name+(b.champion===b.award?' win the game!':' take the round!'):'All answers revealed.'}</p>
       :b.paused?<p>The host paused play.</p>
-      :waitingForPlayers?<p>{faceoff?'Waiting for a player on each team.':'Waiting for a player to join.'}</p>
+      :waitingForPlayers?<p>{faceoff?'Waiting for a player on each team.':steal?'Waiting for a player to take the steal.':'Waiting for a player to join.'}</p>
       :answering?<>{!turn&&<p className="turn"><Zap size={20} fill="currentColor"/> You’re up!</p>}
         {buzz?.guess?<p className="sent">Sent to host · {buzz.guess}</p>:<form className="guess" onSubmit={e=>act('guess',e)}>
           <label htmlFor="guess">Answer aloud or send a guess</label>
